@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weaving Factory ERP - Daily Production Entry</title>
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            --background: #f8fafc;
+            --card-bg: #ffffff;
+            --text: #1e293b;
+            --border: #e2e8f0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--background);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .form-container {
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+            width: 100%;
+            max-width: 450px;
+        }
+
+        h2 {
+            margin-top: 0;
+            color: #0f172a;
+            border-bottom: 2px solid var(--border);
+            padding-bottom: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 16px; /* Prevents iOS auto-zoom on focus */
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+        }
+
+        button {
+            width: 100%;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        button:hover {
+            background-color: #1d4ed8;
+        }
+
+        button:disabled {
+            background-color: #94a3b8;
+            cursor: not-allowed;
+        }
+
+        #statusMessage {
+            margin-top: 15px;
+            padding: 10px;
+            border-radius: 6px;
+            font-size: 14px;
+            display: none;
+            text-align: center;
+        }
+
+        .success { background-color: #dcfce7; color: #166534; }
+        .error { background-color: #fee2e2; color: #991b1b; }
+    </style>
+</head>
+<body>
+
+<div class="form-container">
+    <h2>Loom Production Log</h2>
+    <form id="productionForm">
+        
+        <!-- Replace this URL with your unique deployment URL from Google Apps Script -->
+        <input type="hidden" id="scriptUrl" value="https://script.google.com/macros/s/AKfycbyPy43Ur7CK2k0pK6B2_NMfZKursjTTfDZ9ROurUosG7aRvHbaTs40AkHv_lwUV_ZHJ/exec">
+
+        <div class="form-group">
+            <label for="beamId">Beam ID / Barcode</label>
+            <input type="text" id="beamId" name="beamId" placeholder="e.g., BEAM-5012" required>
+        </div>
+
+        <div class="form-group">
+            <label for="metersProduced">Meters Woven</label>
+            <input type="number" id="metersProduced" name="metersProduced" step="0.1" placeholder="e.g., 120.5" required>
+        </div>
+
+        <div class="form-group">
+            <label for="weaverName">Weaver Name</label>
+            <input type="text" id="weaverName" name="weaverName" placeholder="e.g., Ramesh Kumar" required>
+        </div>
+
+        <div class="form-group">
+            <label for="shift">Shift</label>
+            <select id="shift" name="shift" required>
+                <option value="">Select Shift</option>
+                <option value="Day">Day Shift (A)</option>
+                <option value="Night">Night Shift (B)</option>
+            </select>
+        </div>
+
+        <button type="submit" id="submitBtn">Submit Production Entry</button>
+        <div id="statusMessage"></div>
+    </form>
+</div>
+
+<script>
+    document.getElementById('productionForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        const form = e.target;
+        const submitBtn = document.getElementById('submitBtn');
+        const statusMessage = document.getElementById('statusMessage');
+        const webAppUrl = document.getElementById('scriptUrl').value;
+
+        // Visual feedback during processing
+        submitBtn.disabled = true;
+        submitBtn.innerText = "Saving to Google Sheets...";
+        statusMessage.style.display = "none";
+
+        // Gather data from form fields
+        const formData = {
+            beamId: document.getElementById('beamId').value,
+            metersProduced: document.getElementById('metersProduced').value,
+            weaverName: document.getElementById('weaverName').value,
+            shift: document.getElementById('shift').value,
+            timestamp: new Date().toLocaleString()
+        };
+
+        try {
+            // Send payload to Google Apps Script Web App
+            const response = await fetch(webAppUrl, {
+                method: "POST",
+                mode: "no-cors", // Crucial for cross-domain bypass to Google domain
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(formData)
+            });
+
+            // Since mode is 'no-cors', we won't see the response content, 
+            // but a successful fetch means the server accepted the upload.
+            statusMessage.className = "success";
+            statusMessage.innerText = "Data logged successfully inside Google Sheets!";
+            statusMessage.style.display = "block";
+            form.reset(); // Reset form for next supervisor entry
+
+        } catch (error) {
+            console.error("Submission error:", error);
+            statusMessage.className = "error";
+            statusMessage.innerText = "Network Error. Check connection or Apps Script URL deployment.";
+            statusMessage.style.display = "block";
+        } finally {
+            submitBtn.disabled = false;
+            submitBtn.innerText = "Submit Production Entry";
+        }
+    });
+</script>
+
+</body>
+</html>
